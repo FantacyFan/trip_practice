@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hotel Booking Engine Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #1f2937;
+      }
+      .container {
+        max-width: 1024px;
+        margin: 24px auto;
+        padding: 0 16px 24px;
+      }
+      h1 {
+        margin: 0 0 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      }
+      .card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      }
+      .card h2 {
+        margin-top: 0;
+        font-size: 18px;
+      }
+      label {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 13px;
+        color: #6b7280;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        margin-bottom: 10px;
+      }
+      button {
+        border: 0;
+        background: #2563eb;
+        color: white;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: #4b5563;
+      }
+      button.danger {
+        background: #dc2626;
+      }
+      .inline {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      pre {
+        margin: 0;
+        background: #111827;
+        color: #f9fafb;
+        border-radius: 6px;
+        padding: 10px;
+        min-height: 70px;
+        font-size: 12px;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 8px;
+        text-align: left;
+        font-size: 13px;
+      }
+      td button {
+        margin: 0;
+      }
+      .status-confirmed {
+        color: #047857;
+        font-weight: bold;
+      }
+      .status-cancelled {
+        color: #b91c1c;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Hotel Booking Engine Demo</h1>
+
+      <div class="grid">
+        <section class="card">
+          <h2>Create Hotel</h2>
+          <label for="hotel-name">Hotel Name</label>
+          <input id="hotel-name" placeholder="Demo Hotel" />
+          <label for="hotel-city">City</label>
+          <input id="hotel-city" placeholder="Shanghai" />
+          <button id="create-hotel-btn">Create Hotel</button>
+        </section>
+
+        <section class="card">
+          <h2>Create Room Type</h2>
+          <label for="room-hotel-id">Hotel</label>
+          <select id="room-hotel-id"></select>
+          <label for="room-name">Room Type Name</label>
+          <input id="room-name" placeholder="Deluxe King" />
+          <div class="inline">
+            <div>
+              <label for="room-price">Price/Night</label>
+              <input id="room-price" type="number" min="1" value="699" />
+            </div>
+            <div>
+              <label for="room-total">Total Rooms</label>
+              <input id="room-total" type="number" min="1" value="10" />
+            </div>
+          </div>
+          <button id="create-room-btn">Create Room Type</button>
+        </section>
+
+        <section class="card">
+          <h2>Check Availability</h2>
+          <label for="avail-room-type-id">Room Type</label>
+          <select id="avail-room-type-id"></select>
+          <div class="inline">
+            <div>
+              <label for="avail-check-in">Check In</label>
+              <input id="avail-check-in" type="date" />
+            </div>
+            <div>
+              <label for="avail-check-out">Check Out</label>
+              <input id="avail-check-out" type="date" />
+            </div>
+          </div>
+          <button id="check-avail-btn">Check Availability</button>
+        </section>
+
+        <section class="card">
+          <h2>Create Booking</h2>
+          <label for="book-room-type-id">Room Type</label>
+          <select id="book-room-type-id"></select>
+          <label for="guest-name">Guest Name</label>
+          <input id="guest-name" placeholder="Alice" />
+          <div class="inline">
+            <div>
+              <label for="book-check-in">Check In</label>
+              <input id="book-check-in" type="date" />
+            </div>
+            <div>
+              <label for="book-check-out">Check Out</label>
+              <input id="book-check-out" type="date" />
+            </div>
+          </div>
+          <label for="book-rooms">Rooms to Book</label>
+          <input id="book-rooms" type="number" min="1" value="1" />
+          <button id="create-booking-btn">Create Booking</button>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 16px">
+        <h2>Bookings</h2>
+        <button class="secondary" id="refresh-bookings-btn">Refresh Bookings</button>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Room Type</th>
+              <th>Guest</th>
+              <th>Stay</th>
+              <th>Rooms</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-body"></tbody>
+        </table>
+      </section>
+
+      <section class="card" style="margin-top: 16px">
+        <h2>API Response</h2>
+        <pre id="output">{ "message": "Ready" }</pre>
+      </section>
+    </div>
+
+    <script>
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const text = await response.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+        if (!response.ok) {
+          throw new Error(JSON.stringify(data, null, 2));
+        }
+        return data;
+      }
+
+      function show(data) {
+        document.getElementById("output").textContent =
+          typeof data === "string" ? data : JSON.stringify(data, null, 2);
+      }
+
+      function toOption(item, type) {
+        const option = document.createElement("option");
+        if (type === "hotel") {
+          option.value = item.id;
+          option.textContent = `${item.id} - ${item.name} (${item.city})`;
+        } else {
+          option.value = item.id;
+          option.textContent = `${item.id} - Hotel#${item.hotel_id} ${item.name} [${item.total_rooms}]`;
+        }
+        return option;
+      }
+
+      async function loadHotels() {
+        const hotels = await api("/hotels");
+        const select = document.getElementById("room-hotel-id");
+        select.innerHTML = "";
+        hotels.forEach((hotel) => select.appendChild(toOption(hotel, "hotel")));
+        return hotels;
+      }
+
+      async function loadRoomTypes() {
+        const roomTypes = await api("/room-types");
+        const ids = ["avail-room-type-id", "book-room-type-id"];
+        ids.forEach((id) => {
+          const select = document.getElementById(id);
+          select.innerHTML = "";
+          roomTypes.forEach((roomType) => select.appendChild(toOption(roomType, "room")));
+        });
+        return roomTypes;
+      }
+
+      async function loadBookings() {
+        const bookings = await api("/bookings");
+        const tbody = document.getElementById("bookings-body");
+        tbody.innerHTML = "";
+        for (const booking of bookings) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${booking.id}</td>
+            <td>${booking.room_type_id}</td>
+            <td>${booking.guest_name}</td>
+            <td>${booking.check_in} -> ${booking.check_out}</td>
+            <td>${booking.rooms_booked}</td>
+            <td class="status-${booking.status}">${booking.status}</td>
+            <td>${booking.status === "confirmed" ? `<button class="danger" data-id="${booking.id}">Cancel</button>` : "-"}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        tbody.querySelectorAll("button[data-id]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            const id = button.getAttribute("data-id");
+            try {
+              const result = await api(`/bookings/${id}/cancel`, { method: "POST" });
+              show(result);
+              await loadBookings();
+            } catch (error) {
+              show(error.message);
+            }
+          });
+        });
+      }
+
+      document.getElementById("create-hotel-btn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            name: document.getElementById("hotel-name").value.trim(),
+            city: document.getElementById("hotel-city").value.trim(),
+          };
+          const result = await api("/hotels", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          show(result);
+          await loadHotels();
+        } catch (error) {
+          show(error.message);
+        }
+      });
+
+      document.getElementById("create-room-btn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            hotel_id: Number(document.getElementById("room-hotel-id").value),
+            name: document.getElementById("room-name").value.trim(),
+            price_per_night: Number(document.getElementById("room-price").value),
+            total_rooms: Number(document.getElementById("room-total").value),
+          };
+          const result = await api("/room-types", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          show(result);
+          await loadRoomTypes();
+        } catch (error) {
+          show(error.message);
+        }
+      });
+
+      document.getElementById("check-avail-btn").addEventListener("click", async () => {
+        try {
+          const roomTypeId = document.getElementById("avail-room-type-id").value;
+          const checkIn = document.getElementById("avail-check-in").value;
+          const checkOut = document.getElementById("avail-check-out").value;
+          const query = new URLSearchParams({
+            room_type_id: roomTypeId,
+            check_in: checkIn,
+            check_out: checkOut,
+          });
+          const result = await api(`/availability?${query.toString()}`);
+          show(result);
+        } catch (error) {
+          show(error.message);
+        }
+      });
+
+      document.getElementById("create-booking-btn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            room_type_id: Number(document.getElementById("book-room-type-id").value),
+            guest_name: document.getElementById("guest-name").value.trim(),
+            check_in: document.getElementById("book-check-in").value,
+            check_out: document.getElementById("book-check-out").value,
+            rooms_booked: Number(document.getElementById("book-rooms").value),
+          };
+          const result = await api("/bookings", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          show(result);
+          await loadBookings();
+        } catch (error) {
+          show(error.message);
+        }
+      });
+
+      document.getElementById("refresh-bookings-btn").addEventListener("click", async () => {
+        try {
+          await loadBookings();
+          show({ message: "Bookings refreshed" });
+        } catch (error) {
+          show(error.message);
+        }
+      });
+
+      (async function init() {
+        try {
+          await loadHotels();
+          await loadRoomTypes();
+          await loadBookings();
+          show({ message: "Page initialized" });
+        } catch (error) {
+          show(error.message);
+        }
+      })();
+    </script>
+  </body>
+</html>

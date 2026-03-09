@@ -28,6 +28,7 @@ uvicorn app.main:app --reload
 
 默认地址：`http://127.0.0.1:8000`  
 Swagger 文档：`http://127.0.0.1:8000/docs`
+前端演示页面：`http://127.0.0.1:8000/`
 
 ## 核心接口示例
 

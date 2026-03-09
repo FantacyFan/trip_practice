@@ -1,6 +1,8 @@
 from datetime import date
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from .database import get_db, init_db
@@ -17,6 +19,8 @@ from .schemas import (
 from .services import get_availability
 
 app = FastAPI(title="Hotel Booking Engine", version="0.1.0")
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+INDEX_FILE = STATIC_DIR / "index.html"
 
 
 @app.on_event("startup")
@@ -35,6 +39,11 @@ def validate_date_range(check_in: date, check_out: date) -> None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(INDEX_FILE)
 
 
 @app.post("/hotels", response_model=HotelOut, status_code=status.HTTP_201_CREATED)
@@ -124,6 +133,17 @@ def create_booking(payload: BookingCreate, db: Session = Depends(get_db)) -> Boo
     db.commit()
     db.refresh(booking)
     return booking
+
+
+@app.get("/bookings", response_model=list[BookingOut])
+def list_bookings(
+    room_type_id: int | None = Query(default=None, gt=0),
+    db: Session = Depends(get_db),
+) -> list[Booking]:
+    query = db.query(Booking).order_by(Booking.id.desc())
+    if room_type_id is not None:
+        query = query.filter(Booking.room_type_id == room_type_id)
+    return query.all()
 
 
 @app.get("/bookings/{booking_id}", response_model=BookingOut)
