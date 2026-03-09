@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>酒店预订引擎演示</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family:
+          "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at top, #eff6ff 0%, #f7f8fc 45%, #f9fafb 100%);
+        color: #1f2937;
+      }
+      .container {
+        max-width: 1100px;
+        margin: 28px auto;
+        padding: 0 16px 28px;
+      }
+      .hero {
+        background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+        color: #fff;
+        border-radius: 14px;
+        padding: 20px 24px;
+        margin-bottom: 16px;
+        box-shadow: 0 12px 30px rgba(29, 78, 216, 0.24);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      .hero p {
+        margin: 0;
+        opacity: 0.94;
+      }
+      .grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+      .card {
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid #dbe3f1;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      }
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 13px;
+        color: #667085;
+      }
+      input,
+      select,
+      button {
+        width: 100%;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: 1px solid #cdd5e1;
+        margin-bottom: 10px;
+        transition: all 0.15s ease;
+      }
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+      }
+      button {
+        border: 0;
+        background: #2563eb;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.96);
+      }
+      button.secondary {
+        background: #475569;
+      }
+      button.danger {
+        background: #dc2626;
+      }
+      button:disabled {
+        background: #94a3b8;
+        cursor: not-allowed;
+      }
+      .inline {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .muted {
+        font-size: 12px;
+        color: #6b7280;
+        margin: -2px 0 10px;
+      }
+      pre {
+        margin: 0;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+        min-height: 86px;
+        font-size: 12px;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 10px 8px;
+        text-align: left;
+        font-size: 13px;
+      }
+      td button {
+        margin: 0;
+      }
+      .status-confirmed {
+        color: #047857;
+        font-weight: 700;
+      }
+      .status-cancelled {
+        color: #b91c1c;
+        font-weight: 700;
+      }
+      .empty {
+        color: #6b7280;
+        font-size: 13px;
+      }
+      .toast-wrap {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 9999;
+        display: grid;
+        gap: 8px;
+      }
+      .toast {
+        min-width: 220px;
+        max-width: 360px;
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: #fff;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+        animation: fadeIn 0.18s ease;
+      }
+      .toast-success {
+        background: #16a34a;
+      }
+      .toast-error {
+        background: #dc2626;
+      }
+      .toast-info {
+        background: #2563eb;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toast-wrap" id="toast-wrap"></div>
+    <div class="container">
+      <section class="hero">
+        <h1>酒店预订引擎（演示版）</h1>
+        <p>支持酒店/房型创建、按酒店筛选房型、库存查询、下单与取消。</p>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1) 创建酒店</h2>
+          <label for="hotel-name">酒店名称</label>
+          <input id="hotel-name" placeholder="例如：杭州西湖店" />
+          <label for="hotel-city">城市</label>
+          <input id="hotel-city" placeholder="例如：Hangzhou" />
+          <button id="create-hotel-btn">创建酒店</button>
+        </section>
+
+        <section class="card">
+          <h2>2) 创建房型</h2>
+          <label for="room-hotel-id">所属酒店</label>
+          <select id="room-hotel-id"></select>
+          <label for="room-name">房型名称</label>
+          <input id="room-name" placeholder="例如：Deluxe King" />
+          <div class="inline">
+            <div>
+              <label for="room-price">每晚价格</label>
+              <input id="room-price" type="number" min="1" value="699" />
+            </div>
+            <div>
+              <label for="room-total">总房间数</label>
+              <input id="room-total" type="number" min="1" value="10" />
+            </div>
+          </div>
+          <button id="create-room-btn">创建房型</button>
+        </section>
+
+        <section class="card">
+          <h2>3) 查询库存</h2>
+          <label for="avail-hotel-id">先选酒店</label>
+          <select id="avail-hotel-id"></select>
+          <label for="avail-room-type-id">再选房型</label>
+          <select id="avail-room-type-id"></select>
+          <p class="muted">房型会根据酒店联动筛选。</p>
+          <div class="inline">
+            <div>
+              <label for="avail-check-in">入住日期</label>
+              <input id="avail-check-in" type="date" />
+            </div>
+            <div>
+              <label for="avail-check-out">离店日期</label>
+              <input id="avail-check-out" type="date" />
+            </div>
+          </div>
+          <button id="check-avail-btn">查询可用库存</button>
+        </section>
+
+        <section class="card">
+          <h2>4) 创建预订</h2>
+          <label for="book-hotel-id">先选酒店</label>
+          <select id="book-hotel-id"></select>
+          <label for="book-room-type-id">再选房型</label>
+          <select id="book-room-type-id"></select>
+          <p class="muted">房型会根据酒店联动筛选。</p>
+          <label for="guest-name">住客姓名</label>
+          <input id="guest-name" placeholder="例如：Alice" />
+          <div class="inline">
+            <div>
+              <label for="book-check-in">入住日期</label>
+              <input id="book-check-in" type="date" />
+            </div>
+            <div>
+              <label for="book-check-out">离店日期</label>
+              <input id="book-check-out" type="date" />
+            </div>
+          </div>
+          <label for="book-rooms">预订房间数</label>
+          <input id="book-rooms" type="number" min="1" value="1" />
+          <button id="create-booking-btn">立即下单</button>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 16px">
+        <h2>订单列表</h2>
+        <button class="secondary" id="refresh-bookings-btn">刷新订单</button>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>房型</th>
+              <th>住客</th>
+              <th>入住区间</th>
+              <th>房间数</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-body"></tbody>
+        </table>
+      </section>
+
+      <section class="card" style="margin-top: 16px">
+        <h2>接口返回</h2>
+        <pre id="output">{ "message": "页面初始化中..." }</pre>
+      </section>
+    </div>
+
+    <script>
+      const state = {
+        hotels: [],
+        roomTypes: [],
+      };
+
+      function notify(message, type = "info") {
+        const wrap = document.getElementById("toast-wrap");
+        const node = document.createElement("div");
+        node.className = `toast toast-${type}`;
+        node.textContent = message;
+        wrap.appendChild(node);
+        setTimeout(() => node.remove(), 2600);
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const text = await response.text();
+        let data = text;
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {}
+        if (!response.ok) {
+          throw new Error(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+        }
+        return data;
+      }
+
+      function show(data) {
+        document.getElementById("output").textContent =
+          typeof data === "string" ? data : JSON.stringify(data, null, 2);
+      }
+
+      function setDefaultDates() {
+        const today = new Date();
+        const inDate = new Date(today);
+        inDate.setDate(today.getDate() + 1);
+        const outDate = new Date(today);
+        outDate.setDate(today.getDate() + 2);
+
+        const toISO = (date) => date.toISOString().slice(0, 10);
+        document.getElementById("avail-check-in").value = toISO(inDate);
+        document.getElementById("avail-check-out").value = toISO(outDate);
+        document.getElementById("book-check-in").value = toISO(inDate);
+        document.getElementById("book-check-out").value = toISO(outDate);
+      }
+
+      function optionTextForHotel(hotel) {
+        return `${hotel.id} - ${hotel.name}（${hotel.city}）`;
+      }
+
+      function optionTextForRoom(roomType) {
+        return `${roomType.id} - ${roomType.name}（库存:${roomType.total_rooms}）`;
+      }
+
+      function populateSelect(selectId, items, getLabel) {
+        const select = document.getElementById(selectId);
+        const currentValue = select.value;
+        select.innerHTML = "";
+        if (items.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "暂无可选项";
+          select.appendChild(option);
+          select.disabled = true;
+          return;
+        }
+        select.disabled = false;
+        items.forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = getLabel(item);
+          select.appendChild(option);
+        });
+        if (items.some((item) => String(item.id) === currentValue)) {
+          select.value = currentValue;
+        }
+      }
+
+      function roomTypesByHotel(hotelId) {
+        return state.roomTypes.filter((roomType) => roomType.hotel_id === Number(hotelId));
+      }
+
+      function syncRoomTypeSelects() {
+        const availHotelId = document.getElementById("avail-hotel-id").value;
+        const bookingHotelId = document.getElementById("book-hotel-id").value;
+        populateSelect("avail-room-type-id", roomTypesByHotel(availHotelId), optionTextForRoom);
+        populateSelect("book-room-type-id", roomTypesByHotel(bookingHotelId), optionTextForRoom);
+      }
+
+      async function loadHotels() {
+        state.hotels = await api("/hotels");
+        populateSelect("room-hotel-id", state.hotels, optionTextForHotel);
+        populateSelect("avail-hotel-id", state.hotels, optionTextForHotel);
+        populateSelect("book-hotel-id", state.hotels, optionTextForHotel);
+        syncRoomTypeSelects();
+      }
+
+      async function loadRoomTypes() {
+        state.roomTypes = await api("/room-types");
+        syncRoomTypeSelects();
+      }
+
+      function roomTypeName(roomTypeId) {
+        const roomType = state.roomTypes.find((item) => item.id === roomTypeId);
+        if (!roomType) return `#${roomTypeId}`;
+        const hotel = state.hotels.find((item) => item.id === roomType.hotel_id);
+        const hotelName = hotel ? hotel.name : `酒店#${roomType.hotel_id}`;
+        return `${hotelName} / ${roomType.name}`;
+      }
+
+      async function loadBookings() {
+        const bookings = await api("/bookings");
+        const tbody = document.getElementById("bookings-body");
+        tbody.innerHTML = "";
+        if (bookings.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = '<td colspan="7" class="empty">暂无订单</td>';
+          tbody.appendChild(tr);
+          return;
+        }
+
+        for (const booking of bookings) {
+          const tr = document.createElement("tr");
+          const statusLabel = booking.status === "confirmed" ? "已确认" : "已取消";
+          tr.innerHTML = `
+            <td>${booking.id}</td>
+            <td>${roomTypeName(booking.room_type_id)}</td>
+            <td>${booking.guest_name}</td>
+            <td>${booking.check_in} -> ${booking.check_out}</td>
+            <td>${booking.rooms_booked}</td>
+            <td class="status-${booking.status}">${statusLabel}</td>
+            <td>${booking.status === "confirmed" ? `<button class="danger" data-id="${booking.id}">取消订单</button>` : "-"}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+
+        tbody.querySelectorAll("button[data-id]").forEach((button) => {
+          button.addEventListener("click", async () => {
+            const id = button.getAttribute("data-id");
+            if (!window.confirm(`确认取消订单 #${id} 吗？`)) return;
+            try {
+              const result = await api(`/bookings/${id}/cancel`, { method: "POST" });
+              show(result);
+              notify(`订单 #${id} 已取消`, "success");
+              await loadBookings();
+            } catch (error) {
+              show(error.message);
+              notify("取消失败，请查看返回信息", "error");
+            }
+          });
+        });
+      }
+
+      document.getElementById("avail-hotel-id").addEventListener("change", syncRoomTypeSelects);
+      document.getElementById("book-hotel-id").addEventListener("change", syncRoomTypeSelects);
+
+      document.getElementById("create-hotel-btn").addEventListener("click", async () => {
+        const name = document.getElementById("hotel-name").value.trim();
+        const city = document.getElementById("hotel-city").value.trim();
+        if (!name || !city) {
+          notify("请先填写酒店名称和城市", "error");
+          return;
+        }
+        try {
+          const result = await api("/hotels", {
+            method: "POST",
+            body: JSON.stringify({ name, city }),
+          });
+          show(result);
+          notify("酒店创建成功", "success");
+          document.getElementById("hotel-name").value = "";
+          document.getElementById("hotel-city").value = "";
+          await loadHotels();
+          await loadRoomTypes();
+        } catch (error) {
+          show(error.message);
+          notify("酒店创建失败，请查看返回信息", "error");
+        }
+      });
+
+      document.getElementById("create-room-btn").addEventListener("click", async () => {
+        const hotelId = Number(document.getElementById("room-hotel-id").value);
+        const name = document.getElementById("room-name").value.trim();
+        const price = Number(document.getElementById("room-price").value);
+        const total = Number(document.getElementById("room-total").value);
+        if (!hotelId || !name || price <= 0 || total <= 0) {
+          notify("请填写完整且合法的房型信息", "error");
+          return;
+        }
+        try {
+          const result = await api("/room-types", {
+            method: "POST",
+            body: JSON.stringify({
+              hotel_id: hotelId,
+              name,
+              price_per_night: price,
+              total_rooms: total,
+            }),
+          });
+          show(result);
+          notify("房型创建成功", "success");
+          document.getElementById("room-name").value = "";
+          await loadRoomTypes();
+        } catch (error) {
+          show(error.message);
+          notify("房型创建失败，请查看返回信息", "error");
+        }
+      });
+
+      document.getElementById("check-avail-btn").addEventListener("click", async () => {
+        const roomTypeId = document.getElementById("avail-room-type-id").value;
+        const checkIn = document.getElementById("avail-check-in").value;
+        const checkOut = document.getElementById("avail-check-out").value;
+        if (!roomTypeId || !checkIn || !checkOut) {
+          notify("请先选择房型并填写入住离店日期", "error");
+          return;
+        }
+        try {
+          const query = new URLSearchParams({
+            room_type_id: roomTypeId,
+            check_in: checkIn,
+            check_out: checkOut,
+          });
+          const result = await api(`/availability?${query.toString()}`);
+          show(result);
+          notify(`当前可用房间：${result.available_rooms}`, "info");
+        } catch (error) {
+          show(error.message);
+          notify("库存查询失败，请查看返回信息", "error");
+        }
+      });
+
+      document.getElementById("create-booking-btn").addEventListener("click", async () => {
+        const roomTypeId = Number(document.getElementById("book-room-type-id").value);
+        const guestName = document.getElementById("guest-name").value.trim();
+        const checkIn = document.getElementById("book-check-in").value;
+        const checkOut = document.getElementById("book-check-out").value;
+        const roomsBooked = Number(document.getElementById("book-rooms").value);
+        if (!roomTypeId || !guestName || !checkIn || !checkOut || roomsBooked <= 0) {
+          notify("请填写完整且合法的预订信息", "error");
+          return;
+        }
+        try {
+          const result = await api("/bookings", {
+            method: "POST",
+            body: JSON.stringify({
+              room_type_id: roomTypeId,
+              guest_name: guestName,
+              check_in: checkIn,
+              check_out: checkOut,
+              rooms_booked: roomsBooked,
+            }),
+          });
+          show(result);
+          notify(`订单 #${result.id} 创建成功`, "success");
+          await loadBookings();
+        } catch (error) {
+          show(error.message);
+          notify("预订失败，请查看返回信息", "error");
+        }
+      });
+
+      document.getElementById("refresh-bookings-btn").addEventListener("click", async () => {
+        try {
+          await loadBookings();
+          notify("订单列表已刷新", "info");
+          show({ message: "订单列表已刷新" });
+        } catch (error) {
+          show(error.message);
+          notify("刷新失败，请查看返回信息", "error");
+        }
+      });
+
+      (async function init() {
+        setDefaultDates();
+        try {
+          await loadHotels();
+          await loadRoomTypes();
+          await loadBookings();
+          show({ message: "页面初始化完成" });
+          notify("页面加载完成", "success");
+        } catch (error) {
+          show(error.message);
+          notify("初始化失败，请查看返回信息", "error");
+        }
+      })();
+    </script>
+  </body>
+</html>
